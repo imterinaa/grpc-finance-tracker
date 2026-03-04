@@ -1,0 +1,172 @@
+syntax = "proto3";
+
+package finance;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+
+service FinanceService {
+    rpc AddTransaction (Transaction) returns (TransactionResponse);
+    rpc GetTransaction (TransactionRequest) returns (Transaction);
+    rpc UpdateTransaction (Transaction) returns (TransactionResponse);
+    rpc DeleteTransaction (TransactionRequest) returns (DeleteResponse);
+    rpc ListTransactions (TransactionFilter) returns (TransactionList);
+    
+    rpc AddCategory (Category) returns (CategoryResponse);
+    rpc GetCategory (CategoryRequest) returns (Category);
+    rpc UpdateCategory (Category) returns (CategoryResponse);
+    rpc DeleteCategory (CategoryRequest) returns (DeleteResponse);
+    rpc ListCategories (google.protobuf.Empty) returns (CategoryList);
+    
+    rpc GetBalance (google.protobuf.Empty) returns (BalanceResponse);
+    rpc GetMonthlyReport (MonthlyReportRequest) returns (MonthlyReport);
+    rpc GetCategoryAnalytics (DateRangeRequest) returns (CategoryAnalytics);
+    rpc GetCashFlow (DateRangeRequest) returns (CashFlowResponse);
+    rpc GetTopCategories (TopCategoriesRequest) returns (CategoryAnalytics);
+}
+
+enum TransactionType {
+    INCOME = 0;
+    EXPENSE = 1;
+    TRANSFER = 2;
+}
+
+message Transaction {
+    int32 id = 1;
+    TransactionType type = 2;
+    double amount = 3;
+    int32 category_id = 4;
+    string description = 5;
+    google.protobuf.Timestamp date = 6;
+    string account = 7;
+    map<string, string> tags = 8;
+    bool is_recurring = 9;
+    string recurring_period = 10;  // monthly, weekly, yearly
+}
+
+message Category {
+    int32 id = 1;
+    string name = 2;
+    TransactionType type = 3;  // категория для доходов или расходов
+    string icon = 4;
+    string color = 5;
+    double budget_limit = 6;  // месячный лимит бюджета
+    int32 parent_category_id = 7;  // для иерархических категорий
+}
+
+message TransactionRequest {
+    int32 id = 1;
+}
+
+message CategoryRequest {
+    int32 id = 1;
+}
+
+message TransactionResponse {
+    bool success = 1;
+    string message = 2;
+    Transaction transaction = 3;
+}
+
+message CategoryResponse {
+    bool success = 1;
+    string message = 2;
+    Category category = 3;
+}
+
+message DeleteResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+message TransactionFilter {
+    TransactionType type = 1;
+    int32 category_id = 2;
+    google.protobuf.Timestamp start_date = 3;
+    google.protobuf.Timestamp end_date = 4;
+    double min_amount = 5;
+    double max_amount = 6;
+    string search_text = 7;
+    int32 limit = 8;
+    int32 offset = 9;
+}
+
+message TransactionList {
+    repeated Transaction transactions = 1;
+    int32 total_count = 2;
+    double total_amount = 3;
+}
+
+message CategoryList {
+    repeated Category categories = 1;
+}
+
+message BalanceResponse {
+    double total_balance = 1;
+    double total_income = 2;
+    double total_expenses = 3;
+    map<string, double> account_balances = 4;
+}
+
+message MonthlyReportRequest {
+    int32 year = 1;
+    int32 month = 2;
+}
+
+message MonthlyReport {
+    int32 year = 1;
+    int32 month = 2;
+    double income = 3;
+    double expenses = 4;
+    double savings = 5;
+    repeated CategorySummary categories = 6;
+    repeated DailyBalance daily_balances = 7;
+}
+
+message CategorySummary {
+    int32 category_id = 1;
+    string category_name = 2;
+    double amount = 3;
+    int32 transaction_count = 4;
+    double budget_percentage = 5;
+}
+
+message DailyBalance {
+    int32 day = 1;
+    double balance = 2;
+}
+
+message DateRangeRequest {
+    google.protobuf.Timestamp start_date = 1;
+    google.protobuf.Timestamp end_date = 2;
+    TransactionType type = 3;  // фильтр по типу
+}
+
+message CategoryAnalytics {
+    repeated CategoryAnalyticItem items = 1;
+    double total = 2;
+}
+
+message CategoryAnalyticItem {
+    int32 category_id = 1;
+    string category_name = 2;
+    double amount = 3;
+    double percentage = 4;
+}
+
+message CashFlowResponse {
+    repeated CashFlowItem inflow = 1;
+    repeated CashFlowItem outflow = 2;
+    double net_cash_flow = 3;
+}
+
+message CashFlowItem {
+    google.protobuf.Timestamp date = 1;
+    double amount = 2;
+}
+
+message TopCategoriesRequest {
+    DateRangeRequest date_range = 1;
+    int32 limit = 2;
+    TransactionType type = 3;
+}
